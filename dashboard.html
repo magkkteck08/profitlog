@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | ProfitPal</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { brand: { 50: '#f0fdf4', 500: '#22c55e', 600: '#16a34a', 900: '#14532d' } } }
+            }
+        }
+    </script>
+    <style>
+        .fade-out { opacity: 0; visibility: hidden; transition: opacity 0.5s ease-out, visibility 0.5s; }
+        .fade-in { opacity: 1 !important; }
+        .modal-hidden { display: none !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased overflow-hidden" id="body">
+
+    <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-50">
+        <i data-lucide="loader-2" class="w-12 h-12 text-brand-500 animate-spin mb-4"></i>
+        <h2 class="text-xl font-semibold text-slate-800">Loading your data...</h2>
+    </div>
+
+    <div id="modal-stock" class="fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center modal-hidden p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold">Add New Stock</h3>
+                <button onclick="closeModal('modal-stock')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-stock" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Product Name</label>
+                    <input type="text" id="stock-name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">SKU</label>
+                        <input type="text" id="stock-sku" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Quantity</label>
+                        <input type="number" id="stock-qty" min="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-brand-500 text-white font-medium py-2 rounded-lg hover:bg-brand-600 mt-4 transition-colors">Save Stock</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-sale" class="fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center modal-hidden p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-brand-600">Record a Sale</h3>
+                <button onclick="closeModal('modal-sale')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-sale" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Select Item Sold</label>
+                    <select id="sale-item" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none bg-white">
+                        </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Qty Sold</label>
+                        <input type="number" id="sale-qty" min="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Total Price (₦)</label>
+                        <input type="number" id="sale-amount" min="0" step="any" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-brand-600 text-white font-medium py-2 rounded-lg hover:bg-brand-700 mt-4 transition-colors flex justify-center items-center gap-2">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> Complete Sale
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-expense" class="fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center modal-hidden p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold">Log Expense</h3>
+                <button onclick="closeModal('modal-expense')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-expense" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Expense Description</label>
+                    <input type="text" id="expense-desc" required placeholder="e.g., Office Supplies" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Amount (₦)</label>
+                    <input type="number" id="expense-amount" min="0" step="any" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-red-500 text-white font-medium py-2 rounded-lg hover:bg-red-600 mt-4 transition-colors">Log Expense</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-content" class="min-h-screen flex opacity-0 transition-opacity duration-700">
+        
+        <aside class="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col">
+            <div class="h-16 flex items-center px-6 border-b border-slate-200">
+                <i data-lucide="trending-up" class="text-brand-500 w-6 h-6 mr-2"></i>
+                <span class="font-bold text-lg tracking-tight text-brand-900">ProfitPal</span>
+            </div>
+            <nav class="flex-1 px-4 py-6 space-y-2">
+                <a href="#" class="flex items-center px-4 py-2.5 bg-brand-50 text-brand-600 rounded-lg font-medium">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i> Dashboard
+                </a>
+            </nav>
+            <div class="p-4 border-t border-slate-200">
+                <a href="index.html" class="flex items-center px-4 py-2 text-slate-600 hover:text-red-600 rounded-lg font-medium transition-colors">
+                    <i data-lucide="log-out" class="w-5 h-5 mr-3"></i> Sign Out
+                </a>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-screen overflow-y-auto pb-10">
+            <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-4 md:hidden sticky top-0 z-30 shadow-sm">
+                <div class="flex items-center">
+                    <i data-lucide="trending-up" class="text-brand-500 w-6 h-6 mr-2"></i>
+                    <span class="font-bold text-lg text-brand-900">ProfitPal</span>
+                </div>
+                <a href="index.html" class="text-slate-600 hover:text-red-600"><i data-lucide="log-out" class="w-6 h-6"></i></a>
+            </header>
+
+            <div class="p-4 sm:p-6 lg:p-8 w-full max-w-7xl mx-auto space-y-6">
+                
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">Overview</h1>
+                        <p class="text-slate-500 text-sm mt-1">Your live business data.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openModal('modal-sale')" class="flex-1 sm:flex-none justify-center bg-brand-100 text-brand-700 border border-brand-200 px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-brand-200 flex items-center gap-2 shadow-sm transition-colors">
+                            <i data-lucide="shopping-cart" class="w-4 h-4"></i> Record Sale
+                        </button>
+                        <button onclick="openModal('modal-stock')" class="flex-1 sm:flex-none justify-center bg-white border border-slate-300 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-50 flex items-center gap-2 shadow-sm transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add Stock
+                        </button>
+                        <button onclick="openModal('modal-expense')" class="flex-1 sm:flex-none justify-center bg-red-50 text-red-600 border border-red-200 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-red-100 flex items-center gap-2 shadow-sm transition-colors">
+                            <i data-lucide="minus" class="w-4 h-4"></i> Expense
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                        <span class="text-slate-500 text-sm font-medium mb-2 flex items-center gap-2">
+                            <i data-lucide="wallet" class="w-4 h-4 text-brand-500"></i> Total Revenue
+                        </span>
+                        <span id="stat-revenue" class="text-3xl font-bold text-slate-900">₦0.00</span>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                        <span class="text-slate-500 text-sm font-medium mb-2 flex items-center gap-2">
+                            <i data-lucide="package" class="w-4 h-4 text-blue-500"></i> Stock Items Left
+                        </span>
+                        <span id="stat-stock" class="text-3xl font-bold text-slate-900">0</span>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                        <span class="text-slate-500 text-sm font-medium mb-2 flex items-center gap-2">
+                            <i data-lucide="receipt" class="w-4 h-4 text-red-500"></i> Total Expenses
+                        </span>
+                        <span id="stat-expense" class="text-3xl font-bold text-slate-900">₦0.00</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-slate-200">
+                            <h2 class="text-lg font-bold text-slate-900">Current Inventory</h2>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse min-w-[500px]">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-sm border-b border-slate-200">
+                                        <th class="px-6 py-3 font-medium">Product Name</th>
+                                        <th class="px-6 py-3 font-medium">SKU</th>
+                                        <th class="px-6 py-3 font-medium text-right">In Stock</th>
+                                        <th class="px-6 py-3 font-medium text-right">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-body-stock" class="text-sm divide-y divide-slate-200"></tbody>
+                            </table>
+                            <div id="empty-stock" class="p-8 text-center text-slate-500 hidden">
+                                No stock added yet. Click "Add Stock" above.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                        <div class="p-6 border-b border-slate-200">
+                            <h2 class="text-lg font-bold text-slate-900">Recent Transactions</h2>
+                        </div>
+                        <div class="p-6 flex-1 max-h-[400px] overflow-y-auto">
+                            <ul id="list-transactions" class="space-y-4"></ul>
+                            <div id="empty-transactions" class="py-4 text-center text-slate-500 text-sm hidden">
+                                No activity yet.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Data Arrays
+        let stockData = [];
+        let expenseData = [];
+        let salesData = []; // NEW: Array to track sales
+
+        function openModal(id) { document.getElementById(id).classList.remove('modal-hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('modal-hidden'); }
+
+        function loadData() {
+            const storedStock = localStorage.getItem('profitpal_stock');
+            const storedExpenses = localStorage.getItem('profitpal_expenses');
+            const storedSales = localStorage.getItem('profitpal_sales'); // Load sales
+            
+            stockData = storedStock ? JSON.parse(storedStock) : [];
+            expenseData = storedExpenses ? JSON.parse(storedExpenses) : [];
+            salesData = storedSales ? JSON.parse(storedSales) : [];
+            
+            updateUI();
+        }
+
+        function saveData() {
+            localStorage.setItem('profitpal_stock', JSON.stringify(stockData));
+            localStorage.setItem('profitpal_expenses', JSON.stringify(expenseData));
+            localStorage.setItem('profitpal_sales', JSON.stringify(salesData)); // Save sales
+            updateUI();
+        }
+
+        function formatNaira(amount) {
+            return '₦' + amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateUI() {
+            // 1. Calculate Stats
+            const totalStockItems = stockData.reduce((sum, item) => sum + item.qty, 0);
+            const totalExpenseVal = expenseData.reduce((sum, item) => sum + item.amount, 0);
+            const totalRevenueVal = salesData.reduce((sum, sale) => sum + sale.amount, 0); // Calculate Revenue
+            
+            document.getElementById('stat-stock').innerText = totalStockItems;
+            document.getElementById('stat-expense').innerText = formatNaira(totalExpenseVal);
+            document.getElementById('stat-revenue').innerText = formatNaira(totalRevenueVal);
+
+            // 2. Render Stock Table & Populate Sale Dropdown
+            const stockBody = document.getElementById('table-body-stock');
+            const emptyStock = document.getElementById('empty-stock');
+            const saleDropdown = document.getElementById('sale-item'); // The dropdown in the modal
+            
+            stockBody.innerHTML = ''; 
+            saleDropdown.innerHTML = '<option value="" disabled selected>Choose a product...</option>';
+
+            if (stockData.length === 0) {
+                emptyStock.classList.remove('hidden');
+            } else {
+                emptyStock.classList.add('hidden');
+                stockData.forEach((item, index) => {
+                    // Inject into table
+                    let statusHtml = item.qty === 0 
+                        ? `<span class="bg-red-100 text-red-700 px-2 py-1 rounded-md text-xs font-bold">Sold Out</span>`
+                        : item.qty < 10 
+                        ? `<span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded-md text-xs font-medium">Low</span>`
+                        : `<span class="bg-brand-100 text-brand-700 px-2 py-1 rounded-md text-xs font-medium">Healthy</span>`;
+
+                    stockBody.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-slate-900">${item.name}</td>
+                            <td class="px-6 py-4 text-slate-500">${item.sku}</td>
+                            <td class="px-6 py-4 text-right font-bold">${item.qty}</td>
+                            <td class="px-6 py-4 text-right">${statusHtml}</td>
+                        </tr>
+                    `;
+
+                    // Inject into dropdown (only if in stock)
+                    if(item.qty > 0) {
+                        // We use the array index as the value so we can easily find it when they click submit
+                        saleDropdown.innerHTML += `<option value="${index}">${item.name} (Available: ${item.qty})</option>`;
+                    }
+                });
+            }
+
+            // 3. Render Combined Transactions (Expenses + Sales)
+            const listTransactions = document.getElementById('list-transactions');
+            const emptyTransactions = document.getElementById('empty-transactions');
+            
+            // Combine and sort by newest first (mocking a real feed)
+            let allTransactions = [
+                ...expenseData.map(e => ({ type: 'expense', desc: e.desc, amount: e.amount, date: e.date })),
+                ...salesData.map(s => ({ type: 'sale', desc: `Sold: ${s.itemName}`, amount: s.amount, date: s.date }))
+            ];
+            
+            listTransactions.innerHTML = '';
+            if (allTransactions.length === 0) {
+                emptyTransactions.classList.remove('hidden');
+            } else {
+                emptyTransactions.classList.add('hidden');
+                // Reversing to show latest activity
+                allTransactions.slice().reverse().forEach(t => {
+                    const isSale = t.type === 'sale';
+                    const iconColor = isSale ? 'text-brand-500 bg-brand-50' : 'text-red-500 bg-red-50';
+                    const iconType = isSale ? 'arrow-up-right' : 'receipt';
+                    const amountText = isSale ? `+${formatNaira(t.amount)}` : `-${formatNaira(t.amount)}`;
+                    const amountColor = isSale ? 'text-brand-600' : 'text-slate-900';
+
+                    listTransactions.innerHTML += `
+                        <li class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full ${iconColor} flex items-center justify-center shrink-0">
+                                    <i data-lucide="${iconType}" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-slate-900">${t.desc}</p>
+                                    <p class="text-xs text-slate-500">${t.date}</p>
+                                </div>
+                            </div>
+                            <span class="text-sm font-bold ${amountColor}">${amountText}</span>
+                        </li>
+                    `;
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        // --- FORM HANDLERS ---
+
+        // 1. Add Stock
+        document.getElementById('form-stock').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newStock = {
+                name: document.getElementById('stock-name').value,
+                sku: document.getElementById('stock-sku').value,
+                qty: parseInt(document.getElementById('stock-qty').value)
+            };
+            stockData.push(newStock);
+            saveData();
+            closeModal('modal-stock');
+            this.reset();
+        });
+
+        // 2. Add Expense
+        document.getElementById('form-expense').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newExpense = {
+                desc: document.getElementById('expense-desc').value,
+                amount: parseFloat(document.getElementById('expense-amount').value),
+                date: new Date().toLocaleDateString()
+            };
+            expenseData.push(newExpense);
+            saveData();
+            closeModal('modal-expense');
+            this.reset();
+        });
+
+        // 3. Record Sale (NEW BUG-PROOF LOGIC)
+        document.getElementById('form-sale').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const stockIndex = document.getElementById('sale-item').value;
+            const saleQty = parseInt(document.getElementById('sale-qty').value);
+            const saleAmount = parseFloat(document.getElementById('sale-amount').value);
+
+            // Edge Case: Did they select a valid item?
+            if (stockIndex === "") {
+                alert("Please select an item to sell.");
+                return;
+            }
+
+            const item = stockData[stockIndex];
+
+            // Edge Case: Do they have enough stock to sell?
+            if (saleQty > item.qty) {
+                alert(`Cannot sell ${saleQty}. You only have ${item.qty} of ${item.name} in stock!`);
+                return;
+            }
+
+            // Deduct the stock
+            stockData[stockIndex].qty -= saleQty;
+
+            // Log the sale for revenue tracking
+            salesData.push({
+                itemName: item.name,
+                qtySold: saleQty,
+                amount: saleAmount,
+                date: new Date().toLocaleDateString()
+            });
+
+            // Save everything and close
+            saveData();
+            closeModal('modal-sale');
+            this.reset();
+        });
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setTimeout(() => {
+                loadData(); 
+                document.getElementById('loading-screen').classList.add('fade-out');
+                document.getElementById('body').classList.remove('overflow-hidden');
+                document.getElementById('app-content').classList.add('fade-in');
+                setTimeout(() => { document.getElementById('loading-screen').style.display = 'none'; }, 500);
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
